@@ -1,145 +1,79 @@
 <svg width="500" height="500" viewBox="-250 -250 500 500" xmlns="http://www.w3.org/2000/svg">
-    <!-- Black Background -->
-    <rect x="-250" y="-250" width="500" height="500" rx="30" fill="#000"/>
+    <rect x="-250" y="-250" width="500" height="500" rx="40" fill="#000"/>
 
     <style>
-        .label {
-        font-family: 'Arial', sans-serif;
-        font-size: 22px;
-        text-anchor: middle;
-        fill: #000;
-        font-weight: 900;
-        letter-spacing: 0.5px;
-        dominant-baseline: middle;
-        }
-        .segment-path {
-        fill: none;
-        stroke-width: 70; /* Width of the segment ring */
-        stroke-linecap: butt;
-        }
-        .divider {
-        stroke: #000; /* Black dividers to match background */
-        stroke-width: 4;
-        stroke-linecap: butt;
-        }
-        .title {
-        font-family: 'Arial', sans-serif;
-        font-size: 24px;
-        fill: #FFF;
-        text-anchor: middle;
-        font-weight: bold;
-        opacity: 0.8;
-        }
-        .center-mark {
-        fill: none;
-        stroke: #444;
-        stroke-width: 2;
-        }
+        .label { font-family: 'Arial Black', sans-serif; font-size: 22px; text-anchor: middle; fill: #000; font-weight:
+        900; dominant-baseline: middle; }
+        .segment-path { fill: none; stroke-width: 130; stroke-linecap: butt; }
+        .divider { stroke: #000; stroke-width: 6.5; }
         @media print {
-            svg {
-                width: 1.5in;
-                height: 1.5in;
-            }
+        svg {
+        width: 1.5in;
+        height: 1.5in;
+        }
         }
     </style>
 
-    <text x="0" y="-210" class="title">CFX SELECT</text>
-
-    <!--
-       Geometry Calculation:
-       Inner Radius: 125
-       Stroke Width: 70
-       Center Radius: 125 + 35 = 160
-       Outer Radius: 195
-
-       Segment Arc (approx 33.75 degrees):
-       Start: -16.875 deg
-       End: +16.875 deg
-       Radius: 160
-
-       x = r * sin(theta)
-       y = -r * cos(theta) (since y is up-negative)
-
-       theta = 16.875
-       sin(16.875) = 0.29028
-       cos(16.875) = 0.95694
-
-       x = 160 * 0.29028 = 46.44
-       y = -160 * 0.95694 = -153.11
-
-       Path d: M -46.44 -153.11 A 160 160 0 0 1 46.44 -153.11
-    -->
-
     <defs>
-        <path id="seg" d="M -46.44 -153.11 A 160 160 0 0 1 46.44 -153.11"/>
+        <!-- Standard 33.75 deg segment -->
+        <path id="seg-std" d="M -39.19 -129.19 A 135 135 0 0 1 39.19 -129.19"/>
+        <!-- Extended 50 deg segment for ends -->
+        <path id="seg-ext" d="M -57.05 -122.35 A 135 135 0 0 1 57.05 -122.35"/>
     </defs>
 
-    <!-- ZONES -->
-    <!-- 1. FILTER (-118.125 deg) -->
-    <g transform="rotate(-118.125)">
-        <use href="#seg" class="segment-path" stroke="#B0B0B0"/>
-        <text y="-160" class="label" transform="rotate(0)">FILTER</text>
+    <!-- 1. FILTER (Extended Left to -150) -->
+    <g transform="rotate(-125)">
+        <use href="#seg-ext" class="segment-path" stroke="#CCCCCC"/>
+        <text y="-135" class="label" transform="rotate(90, 0, -135)">FILTER</text>
     </g>
 
-    <!-- 2. JET (-84.375 deg) -->
+    <!-- Middle Zones (Standard 33.75 deg) -->
     <g transform="rotate(-84.375)">
-        <use href="#seg" class="segment-path" stroke="#B0B0B0"/>
-        <text y="-160" class="label">JET</text>
+        <use href="#seg-std" class="segment-path" stroke="#CCCCCC"/>
+        <text y="-135" class="label" transform="rotate(20, 0, -135)">JET</text>
     </g>
-
-    <!-- 3. CRUSH (-50.625 deg) -->
     <g transform="rotate(-50.625)">
-        <use href="#seg" class="segment-path" stroke="#B0B0B0"/>
-        <text y="-160" class="label">CRUSH</text>
+        <use href="#seg-std" class="segment-path" stroke="#CCCCCC"/>
+        <text y="-135" class="label" transform="rotate(10, 0, -135)">CRUSH</text>
     </g>
-
-    <!-- 4. NOISE (-16.875 deg) -->
     <g transform="rotate(-16.875)">
-        <use href="#seg" class="segment-path" stroke="#B0B0B0"/>
-        <text y="-160" class="label">NOISE</text>
+        <use href="#seg-std" class="segment-path" stroke="#CCCCCC"/>
+        <text y="-135" class="label">NOISE</text>
     </g>
-
-    <!-- 5. PITCH (16.875 deg) -->
     <g transform="rotate(16.875)">
-        <use href="#seg" class="segment-path" stroke="#B0B0B0"/>
-        <text y="-160" class="label">PITCH</text>
+        <use href="#seg-std" class="segment-path" stroke="#CCCCCC"/>
+        <text y="-135" class="label">PITCH</text>
     </g>
-
-    <!-- 6. SPACE (50.625 deg) -->
     <g transform="rotate(50.625)">
-        <use href="#seg" class="segment-path" stroke="#B0B0B0"/>
-        <text y="-160" class="label">SPACE</text>
+        <use href="#seg-std" class="segment-path" stroke="#CCCCCC"/>
+        <text y="-135" class="label" transform="rotate(-10, 0, -135)">SPACE</text>
     </g>
-
-    <!-- 7. DUB ECHO (84.375 deg) -->
     <g transform="rotate(84.375)">
-        <use href="#seg" class="segment-path" stroke="#B0B0B0"/>
-        <text y="-160" class="label" font-size="18">D-ECHO</text>
+        <use href="#seg-std" class="segment-path" stroke="#CCCCCC"/>
+        <text y="-135" class="label" font-size="16" transform="rotate(-20, 0, -135)">
+            <tspan x="0" dy="-12">DUB</tspan>
+            <tspan x="0" dy="24">ECHO</tspan>
+        </text>
     </g>
 
-    <!-- 8. SWEEP (118.125 deg) -->
-    <g transform="rotate(118.125)">
-        <use href="#seg" class="segment-path" stroke="#B0B0B0"/>
-        <text y="-160" class="label">SWEEP</text>
+    <!-- 8. SWEEP (Extended Right to +150) -->
+    <g transform="rotate(125)">
+        <use href="#seg-ext" class="segment-path" stroke="#CCCCCC"/>
+        <text y="-135" class="label" transform="rotate(-90, 0, -135)">SWEEP</text>
     </g>
 
-    <!-- DIVIDERS -->
-    <!-- Lines at boundaries. Start at -135, increment by 33.75 -->
-    <!-- Inner radius 125, Outer radius 195 -->
+    <!-- Dividers (270 Degree Active Logic) -->
     <g class="divider">
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(-135)"/>
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(-101.25)"/>
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(-67.5)"/>
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(-33.75)"/>
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(0)"/>
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(33.75)"/>
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(67.5)"/>
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(101.25)"/>
-        <line x1="0" y1="-125" x2="0" y2="-195" transform="rotate(135)"/>
+        <line x1="0" y1="-70" x2="0" y2="-200" transform="rotate(-101.25)"/>
+        <line x1="0" y1="-70" x2="0" y2="-200" transform="rotate(-67.5)"/>
+        <line x1="0" y1="-70" x2="0" y2="-200" transform="rotate(-33.75)"/>
+        <line x1="0" y1="-70" x2="0" y2="-200" transform="rotate(0)"/>
+        <line x1="0" y1="-70" x2="0" y2="-200" transform="rotate(33.75)"/>
+        <line x1="0" y1="-70" x2="0" y2="-200" transform="rotate(67.5)"/>
+        <line x1="0" y1="-70" x2="0" y2="-200" transform="rotate(101.25)"/>
     </g>
 
-    <!-- Center Knob / Decoration -->
-    <circle cx="0" cy="0" r="110" class="center-mark" opacity="0.5" stroke-dasharray="5,5"/>
-    <circle cx="0" cy="0" r="15" fill="#222" stroke="#555" stroke-width="3"/>
-
+    <!--    Center circle to cut out-->
+    <circle cx="0" cy="0" r="45" fill="#999999" stroke="#cccccc" stroke-width="3" stroke-dasharray="3, 8"
+            stroke-linecap="round"/>
 </svg>

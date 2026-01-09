@@ -1,83 +1,110 @@
+import logging
 import time
+from dataclasses import dataclass
+from typing import Optional
+
 import mido
 
-# Configuration
-REAL_PORT_NAME = "DDJ-FLX4"
-VIRTUAL_PORT_NAME = "CFX-SWITCH"
-
-# Zones
-ZONES = 8
-last_zone = -1
-
-# MIDI Codes (Control Change on Channel 15)
-# Channel 15 (0-15 index) is the last channel.
-CHANNEL = 15
-CC_NEXT = 0  # BF00
-CC_PREV = 1  # BF01
+# Setup Logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s | %(levelname)s | %(message)s',
+    datefmt='%H:%M:%S'
+)
+logger = logging.getLogger("CFXSwitch")
 
 
-def run_cfx_switch():
-    global last_zone
+@dataclass
+class Config:
+    """Application Configuration & MIDI Mappings"""
+    INPUT_DEVICE_NAME: str = "DDJ-FLX4"
+    OUTPUT_DEVICE_NAME: str = "CFX-SWITCH"
 
-    try:
-        inputs = mido.get_input_names()
-        flx4_in_name = next((p for p in inputs if REAL_PORT_NAME in p), None)
-        if not flx4_in_name:
-            print(f"Waiting for {REAL_PORT_NAME}...")
+    # Input Configuration (FLX4 Mic Knob)
+    INPUT_CHANNEL: int = 6  # 0-indexed (Channel 7 in manuals)
+    INPUT_CC: int = 5  # Control Change 5 (Coarse/MSB)
+
+    # Output Configuration (Virtual Port -> Rekordbox)
+    OUTPUT_CHANNEL: int = 15  # 0-indexed (Channel 16)
+    CC_NEXT: int = 0  # Rekordbox mapped to "CFX Select Next"
+    CC_PREV: int = 1  # Rekordbox mapped to "CFX Select Prev"
+
+    # Logic Settings
+    TOTAL_ZONES: int = 8  # Number of effects
+    POLL_INTERVAL: float = 0.001
+
+
+class CFXSwitcher:
+    def __init__(self, config: Config):
+        self.cfg = config
+        self.last_zone: int = -1
+        self.output_port: Optional[mido.ports.BaseOutput] = None
+
+    def send_command(self, control: int):
+        """Triggers a momentary button press on the virtual MIDI port."""
+        if not self.output_port:
             return
-        real_in = mido.open_input(flx4_in_name)
-        print(f"Connected to {flx4_in_name}")
-    except Exception as e:
-        print(f"Error: {e}")
-        return
+        self.output_port.send(
+            mido.Message('control_change', channel=self.cfg.OUTPUT_CHANNEL, control=control, value=127))
+        self.output_port.send(mido.Message('control_change', channel=self.cfg.OUTPUT_CHANNEL, control=control, value=0))
 
-    try:
-        virt_out = mido.open_output(VIRTUAL_PORT_NAME, virtual=True)
-    except Exception as e:
-        print(f"Error: {e}")
-        return
+    def handle_knob_change(self, current_val: int):
+        """Maps MIDI value (0-127) to a CFX zone and triggers relative steps."""
+        current_zone = int((current_val / 128.0) * self.cfg.TOTAL_ZONES)
 
-    print("--> CFX Select Switch running.")
+        if self.last_zone == -1:
+            self.last_zone = current_zone
+            logger.info(f"Syncing... Started at Zone {current_zone}")
+            return
 
-    try:
-        while True:
-            for msg in real_in.iter_pending():
-                if msg.type == 'control_change' and msg.channel == 6 and msg.control == 5:
+        diff = current_zone - self.last_zone
+        if diff == 0:
+            return
 
-                    # Calculate Zone
-                    zone = int((msg.value / 128.0) * ZONES)
+        # Execute relative moves to catch up with the knob position
+        steps = abs(diff)
+        direction = "Next >>" if diff > 0 else "<< Prev"
 
-                    if last_zone == -1:
-                        last_zone = zone
-                        continue
+        for _ in range(steps):
+            cmd = self.cfg.CC_NEXT if diff > 0 else self.cfg.CC_PREV
+            self.send_command(cmd)
 
-                    diff = zone - last_zone
+        logger.info(f"{direction} (x{steps}) -> [Zone {current_zone}]")
+        self.last_zone = current_zone
 
-                    if diff == 0:
-                        continue
+    def run(self):
+        """Main listener loop."""
+        inputs = mido.get_input_names()
+        in_name = next((p for p in inputs if self.cfg.INPUT_DEVICE_NAME in p), None)
 
-                    steps = abs(diff)
-                    for _ in range(steps):
-                        if diff > 0:
-                            # Moved Right -> Trigger CFXNext (CC 0)
-                            virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_NEXT, value=127))
-                            virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_NEXT, value=0))
-                            print("Next >> ", end="", flush=True)
+        if not in_name:
+            logger.error(f"'{self.cfg.INPUT_DEVICE_NAME}' not found. Check connection.")
+            return
 
-                        elif diff < 0:
-                            # Moved Left -> Trigger CFXPrev (CC 1)
-                            virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_PREV, value=127))
-                            virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_PREV, value=0))
-                            print("<< Prev ", end="", flush=True)
+        try:
+            with mido.open_input(in_name) as in_port, \
+                    mido.open_output(self.cfg.OUTPUT_DEVICE_NAME, virtual=True) as out_port:
 
-                    print(f" [Zone {zone}]")
-                    last_zone = zone
+                self.output_port = out_port
+                logger.info(f"Connected to {in_name}. Ready.")
+                logger.info(f"Virtual Port '{self.cfg.OUTPUT_DEVICE_NAME}' created.")
+                logger.info("--> System Running. Ctrl+C to stop.")
 
-            time.sleep(0.001)
+                while True:
+                    for msg in in_port.iter_pending():
+                        if (msg.type == 'control_change' and
+                                msg.channel == self.cfg.INPUT_CHANNEL and
+                                msg.control == self.cfg.INPUT_CC):
+                            self.handle_knob_change(msg.value)
 
-    except KeyboardInterrupt:
-        print("\nStopping...")
+                    time.sleep(self.cfg.POLL_INTERVAL)
+
+        except KeyboardInterrupt:
+            logger.info("Exiting...")
+        except Exception as e:
+            logger.exception(f"Fatal Error: {e}")
 
 
 if __name__ == "__main__":
-    run_cfx_switch()
+    app = CFXSwitcher(Config())
+    app.run()
