@@ -16,7 +16,7 @@ CC_NEXT = 0  # BF00
 CC_PREV = 1  # BF01
 
 
-def run_final_hack():
+def run_cfx_switch():
     global last_zone
 
     try:
@@ -53,19 +53,25 @@ def run_final_hack():
 
                     diff = zone - last_zone
 
-                    if diff > 0:
-                        # Moved Right -> Trigger CFXNext (CC 0)
-                        virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_NEXT, value=127))
-                        virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_NEXT, value=0))
-                        last_zone = zone
-                        print("Next >> ")
+                    if diff == 0:
+                        continue
 
-                    elif diff < 0:
-                        # Moved Left -> Trigger CFXPrev (CC 1)
-                        virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_PREV, value=127))
-                        virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_PREV, value=0))
-                        last_zone = zone
-                        print("<< Prev")
+                    steps = abs(diff)
+                    for _ in range(steps):
+                        if diff > 0:
+                            # Moved Right -> Trigger CFXNext (CC 0)
+                            virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_NEXT, value=127))
+                            virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_NEXT, value=0))
+                            print("Next >> ", end="", flush=True)
+
+                        elif diff < 0:
+                            # Moved Left -> Trigger CFXPrev (CC 1)
+                            virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_PREV, value=127))
+                            virt_out.send(mido.Message('control_change', channel=CHANNEL, control=CC_PREV, value=0))
+                            print("<< Prev ", end="", flush=True)
+
+                    print(f" [Zone {zone}]")
+                    last_zone = zone
 
             time.sleep(0.001)
 
@@ -74,4 +80,4 @@ def run_final_hack():
 
 
 if __name__ == "__main__":
-    run_final_hack()
+    run_cfx_switch()
