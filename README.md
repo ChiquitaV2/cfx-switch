@@ -17,18 +17,53 @@ Crush, etc.) in Rekordbox, emulating a more club style console.
 
 ### 1. Install Dependencies
 
-You need the `mido` and `python-rtmidi` libraries to handle MIDI routing.
+You can use `uv` (recommended) to run the script with zero manual dependency management.
 
 ```bash
-pip install -r requirements.txt
+# Install uv if needed
+brew install uv
 ```
 
 ### 2. Run the Hack
 
-Start the proxy script. Keep this terminal window open while DJing.
+**Manual Mode:**
+Run the script directly. It will exit if the device is not found.
 
 ```bash
-python3 cfx_switch.py
+uv run cfx_switch.py
+```
+
+**Auto-Start (Daemon Mode):**
+You can configure macOS to run this script automatically in the background. It will wait until **both** Rekordbox is running and the DDJ-FLX4 is connected.
+
+1. **Install the Launch Agent:**
+   Copy the provided template to your LaunchAgents folder and rename it (replace `yourname` with your actual username in the command or file):
+   
+   ```bash
+   cp com.example.cfx-switch.plist.template ~/Library/LaunchAgents/com.user.cfx-switch.plist
+   ```
+
+2. **Edit the Config:**
+   Open `~/Library/LaunchAgents/com.user.cfx-switch.plist` and update the following paths:
+   * **ProgramArguments (uv path):** Run `which uv` to find yours (e.g., `/opt/homebrew/bin/uv`).
+   * **ProgramArguments (script path):** The full path to `cfx_switch.py`.
+   * **WorkingDirectory:** The folder containing the script.
+   * **EnvironmentVariables (HOME):** Your user home directory (e.g., `/Users/john`).
+
+3. **Load the agent:**
+   ```bash
+   launchctl load ~/Library/LaunchAgents/com.user.cfx-switch.plist
+   ```
+
+4. **Check logs** to verify it's working:
+   ```bash
+   tail -f /tmp/cfx-switch.log
+   tail -f /tmp/cfx-switch.err
+   ```
+
+To stop the background service:
+```bash
+launchctl unload ~/Library/LaunchAgents/com.user.cfx-switch.plist
 ```
 
 ### 3. Configure Rekordbox

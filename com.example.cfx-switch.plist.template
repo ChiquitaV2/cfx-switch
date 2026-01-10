@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Label must be unique to the system -->
+    <key>Label</key>
+    <string>com.yourname.cfx-switch</string>
+    
+    <!-- Command to execution -->
+    <key>ProgramArguments</key>
+    <array>
+        <!-- Path to uv executable -->
+        <string>/opt/homebrew/bin/uv</string>
+        <string>run</string>
+        <string>--script</string>
+        <!-- Absolute path to the script -->
+        <string>/path/to/cfx_switch/cfx_switch.py</string>
+        <string>--daemon</string>
+    </array>
+    
+    <!-- Working directory (where script is located) -->
+    <key>WorkingDirectory</key>
+    <string>/path/to/cfx_switch</string>
+    
+    <!-- Start automatically when loaded (login) -->
+    <key>RunAtLoad</key>
+    <true/>
+    
+    <!-- Restart automatically if it crashes -->
+    <key>KeepAlive</key>
+    <true/>
+    
+    <!-- Wait 5 seconds before restarting (prevents rapid crash loops) -->
+    <key>ThrottleInterval</key>
+    <integer>5</integer>
+    
+    <!-- Log output for debugging -->
+    <key>StandardOutPath</key>
+    <string>/tmp/cfx-switch.log</string>
+    
+    <key>StandardErrorPath</key>
+    <string>/tmp/cfx-switch.err</string>
+    
+    <!-- Environment variables -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <!-- Often required for uv cache access -->
+        <key>HOME</key>
+        <string>/Users/yourusername</string>
+    </dict>
+</dict>
+</plist>
